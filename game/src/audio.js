@@ -1,47 +1,29 @@
-// Procedural WebAudio sounds: soft plucks for cards, a low drum for Gate
-// damage and a short pentatonic figure for victory or defeat. No audio files.
-
-let context = null;
+// Synthesised sound: soft plucks, a crash thump and a victory chime. No audio files.
+let ctx = null;
 let muted = false;
 
-function ensureContext() {
-  if (!context) {
-    const AudioCtor = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtor) return null;
-    context = new AudioCtor();
-  }
-  if (context.state === 'suspended') context.resume();
-  return context;
+export function setMuted(value) { muted = value; }
+export const isMuted = () => muted;
+
+function tone(freq, at, dur, type = 'sine', gain = 0.08) {
+  if (muted) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    amp.gain.setValueAtTime(gain, ctx.currentTime + at);
+    amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + dur);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start(ctx.currentTime + at);
+    osc.stop(ctx.currentTime + at + dur + 0.02);
+  } catch { /* sound is decoration; never break the duel */ }
 }
 
-function tone(freq, start, length, type = 'sine', gain = 0.12) {
-  const ctx = ensureContext();
-  if (!ctx || muted) return;
-  const osc = ctx.createOscillator();
-  const amp = ctx.createGain();
-  const t = ctx.currentTime + start;
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t);
-  amp.gain.setValueAtTime(gain, t);
-  amp.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  osc.connect(amp).connect(ctx.destination);
-  osc.start(t);
-  osc.stop(t + length + 0.02);
-}
-
-export function toggleMute() {
-  muted = !muted;
-  return muted;
-}
-
-export const sounds = {
-  select() { tone(660, 0, 0.09, 'triangle', 0.06); },
-  play() { tone(392, 0, 0.16, 'triangle', 0.1); tone(587, 0.05, 0.18, 'sine', 0.08); },
-  keeper() { tone(311, 0, 0.16, 'triangle', 0.09); tone(466, 0.05, 0.16, 'sine', 0.07); },
-  kindle() { tone(880, 0, 0.2, 'sawtooth', 0.03); tone(1175, 0.06, 0.22, 'sine', 0.06); },
-  hit() { tone(98, 0, 0.34, 'sine', 0.22); tone(147, 0.02, 0.24, 'triangle', 0.12); },
-  blocked() { tone(523, 0, 0.14, 'square', 0.04); },
-  error() { tone(185, 0, 0.14, 'square', 0.05); },
-  win() { [523, 587, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.4, 'triangle', 0.11)); },
-  lose() { [392, 349, 311, 262].forEach((f, i) => tone(f, i * 0.17, 0.42, 'triangle', 0.1)); },
-};
+export const playCardSound = () => { tone(520, 0, 0.16, 'triangle'); tone(780, 0.06, 0.18, 'triangle'); };
+export const kindleSound = () => { tone(300, 0, 0.2, 'sawtooth', 0.03); tone(660, 0.08, 0.22, 'triangle'); };
+export const crashSound = () => { tone(110, 0, 0.4, 'sine', 0.16); tone(73, 0.05, 0.5, 'sine', 0.14); };
+export const novaSound = () => [440, 554, 659, 880].forEach((f, i) => tone(f, i * 0.09, 0.3, 'triangle'));
+export const victorySound = () => [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.14, 0.45, 'triangle', 0.1));
+export const defeatSound = () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * 0.18, 0.5, 'sine', 0.1));

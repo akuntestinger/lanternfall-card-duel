@@ -1,602 +1,71 @@
-// All Lanternfall art is drawn in code: the night river, paper lanterns,
-// river Gates, the Keeper's mask and every spirit on the cards. Flat shapes
-// and warm light, no image files, so the game loads offline from game/ alone.
+// Procedural art: every spirit portrait, lantern and Gate is drawn as inline SVG in code.
+import { ELEMENTS } from './cards.js';
 
-import { ELEMENTS, elementOf } from './cards.js';
+// Simple bold silhouettes per form, readable at thumbnail size.
+const FORMS = {
+  moth:   '<ellipse cx="50" cy="52" rx="10" ry="20"/><ellipse cx="28" cy="42" rx="20" ry="12" transform="rotate(-30 28 42)"/><ellipse cx="72" cy="42" rx="20" ry="12" transform="rotate(30 72 42)"/><ellipse cx="32" cy="66" rx="15" ry="9" transform="rotate(25 32 66)"/><ellipse cx="68" cy="66" rx="15" ry="9" transform="rotate(-25 68 66)"/>',
+  fish:   '<path d="M12 50 Q42 22 72 50 Q42 78 12 50Z"/><path d="M70 50 L92 32 L88 50 L92 68Z"/><circle cx="30" cy="45" r="4" fill="#12233a"/>',
+  turtle: '<ellipse cx="48" cy="56" rx="34" ry="22"/><circle cx="86" cy="48" r="9"/><path d="M24 74 l-8 10 M66 74 l6 10" stroke-width="7" stroke-linecap="round"/><path d="M30 44 Q48 34 66 44 M34 62 Q48 54 62 62" fill="none" stroke="#12233a" stroke-width="3" opacity=".35"/>',
+  fox:    '<path d="M22 18 L40 34 Q50 28 60 34 L78 18 L74 52 Q68 80 50 88 Q32 80 26 52Z"/><circle cx="40" cy="54" r="4" fill="#12233a"/><circle cx="60" cy="54" r="4" fill="#12233a"/><path d="M44 72 Q50 76 56 72" fill="none" stroke="#12233a" stroke-width="3" stroke-linecap="round"/>',
+  crane:  '<ellipse cx="44" cy="62" rx="28" ry="16"/><path d="M64 54 Q82 40 78 20" fill="none" stroke-width="9" stroke-linecap="round"/><circle cx="78" cy="18" r="8"/><path d="M84 18 L98 22 L84 26Z"/><path d="M36 78 L34 94 M52 78 L54 94" stroke-width="4" stroke-linecap="round"/>',
+  dragon: '<path d="M30 84 Q14 60 26 40 L8 26 Q30 22 40 34 Q44 16 64 14 L58 28 Q82 30 88 48 L72 50 Q84 68 70 84 Q50 94 30 84Z"/><path d="M64 14 L76 2 L74 20 M44 20 L36 6 L50 14" fill="none" stroke-width="6" stroke-linecap="round"/><circle cx="68" cy="44" r="4" fill="#12233a"/><path d="M76 58 Q84 60 88 56" fill="none" stroke="#12233a" stroke-width="3" stroke-linecap="round"/>',
+  frog:   '<ellipse cx="50" cy="62" rx="34" ry="24"/><circle cx="32" cy="40" r="11"/><circle cx="68" cy="40" r="11"/><circle cx="32" cy="40" r="4" fill="#12233a"/><circle cx="68" cy="40" r="4" fill="#12233a"/><path d="M34 66 Q50 76 66 66" fill="none" stroke="#12233a" stroke-width="3" stroke-linecap="round"/>',
+  eel:    '<path d="M8 66 Q30 30 52 56 Q72 80 92 40" fill="none" stroke-width="15" stroke-linecap="round"/><circle cx="88" cy="42" r="4" fill="#12233a"/>',
+  jelly:  '<path d="M18 52 Q18 16 50 16 Q82 16 82 52 Q66 62 50 52 Q34 62 18 52Z"/><path d="M30 58 Q26 76 32 90 M50 56 Q46 76 52 92 M70 58 Q66 76 72 90" fill="none" stroke-width="6" stroke-linecap="round"/><circle cx="40" cy="40" r="3.5" fill="#12233a"/><circle cx="60" cy="40" r="3.5" fill="#12233a"/>',
+  serpent:'<path d="M12 82 Q40 82 40 60 Q40 40 64 42 Q88 44 84 24" fill="none" stroke-width="15" stroke-linecap="round"/><circle cx="84" cy="22" r="10"/><circle cx="87" cy="20" r="3" fill="#12233a"/>',
+  whale:  '<path d="M8 56 Q14 30 48 28 Q82 30 88 50 L96 38 L94 62 Q80 80 44 78 Q14 76 8 56Z"/><circle cx="28" cy="52" r="4" fill="#12233a"/><path d="M40 28 Q44 14 54 12 M52 28 Q58 16 66 16" fill="none" stroke-width="4" stroke-linecap="round"/>',
+  crab:   '<ellipse cx="50" cy="58" rx="28" ry="20"/><circle cx="16" cy="34" r="13"/><circle cx="84" cy="34" r="13"/><path d="M24 72 l-14 10 M76 72 l14 10 M28 80 l-8 12 M72 80 l8 12" stroke-width="6" stroke-linecap="round"/><circle cx="41" cy="52" r="3.5" fill="#12233a"/><circle cx="59" cy="52" r="3.5" fill="#12233a"/>',
+  sprite: '<circle cx="50" cy="46" r="24"/><path d="M50 22 Q44 6 30 4 Q36 20 50 22 Q64 20 70 4 Q56 6 50 22Z"/><circle cx="41" cy="44" r="4" fill="#12233a"/><circle cx="59" cy="44" r="4" fill="#12233a"/><path d="M42 58 Q50 64 58 58" fill="none" stroke="#12233a" stroke-width="3" stroke-linecap="round"/><path d="M34 84 Q50 74 66 84 L62 96 Q50 90 38 96Z"/>',
+  deer:   '<ellipse cx="50" cy="58" rx="24" ry="28"/><path d="M34 36 Q20 20 24 4 M32 26 Q18 24 12 14 M66 36 Q80 20 76 4 M68 26 Q82 24 88 14" fill="none" stroke-width="6" stroke-linecap="round"/><circle cx="41" cy="56" r="4" fill="#12233a"/><circle cx="59" cy="56" r="4" fill="#12233a"/><ellipse cx="50" cy="74" rx="7" ry="5" fill="#12233a"/>',
+  panda:  '<circle cx="26" cy="26" r="13"/><circle cx="74" cy="26" r="13"/><circle cx="50" cy="54" r="34" fill="#f4f7f2"/><ellipse cx="37" cy="50" rx="8" ry="11" transform="rotate(-18 37 50)"/><ellipse cx="63" cy="50" rx="8" ry="11" transform="rotate(18 63 50)"/><circle cx="38" cy="49" r="3" fill="#fff"/><circle cx="62" cy="49" r="3" fill="#fff"/><ellipse cx="50" cy="66" rx="6" ry="4.5"/>',
+  owl:    '<ellipse cx="50" cy="54" rx="30" ry="38"/><path d="M26 30 L36 16 L44 28 M74 30 L64 16 L56 28"/><circle cx="38" cy="46" r="10" fill="#fff"/><circle cx="62" cy="46" r="10" fill="#fff"/><circle cx="38" cy="46" r="4.5" fill="#12233a"/><circle cx="62" cy="46" r="4.5" fill="#12233a"/><path d="M44 60 L56 60 L50 68Z" fill="#ffb020"/>',
+  beetle: '<ellipse cx="50" cy="58" rx="28" ry="34"/><path d="M50 26 L50 92" stroke="#12233a" stroke-width="4" opacity=".4"/><circle cx="50" cy="22" r="10"/><path d="M24 44 L8 34 M22 64 L6 64 M26 82 L12 92 M76 44 L92 34 M78 64 L94 64 M74 82 L88 92" stroke-width="6" stroke-linecap="round"/>',
+  tree:   '<path d="M42 96 L46 58 L54 58 L58 96Z"/><circle cx="50" cy="36" r="28"/><circle cx="28" cy="50" r="16"/><circle cx="72" cy="50" r="16"/><circle cx="42" cy="40" r="3.5" fill="#12233a"/><circle cx="58" cy="40" r="3.5" fill="#12233a"/><path d="M42 52 Q50 57 58 52" fill="none" stroke="#12233a" stroke-width="3" stroke-linecap="round"/>',
+};
 
-export const VIEW = { width: 1280, height: 480 };
-
-export function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
+export function spiritPortrait(card) {
+  const el = ELEMENTS[card.element];
+  return `<svg viewBox="0 0 100 100" class="portrait" aria-hidden="true">
+    <rect width="100" height="100" fill="${el.soft}"/>
+    <circle cx="50" cy="52" r="40" fill="${el.color}" opacity=".28"/>
+    <g fill="${el.deep}" stroke="${el.deep}">${FORMS[card.form] || FORMS.fish}</g>
+  </svg>`;
 }
 
-function seededDots(count, seed) {
-  let s = seed;
-  const dots = [];
-  for (let i = 0; i < count; i += 1) {
-    s = (s * 16807) % 2147483647;
-    const x = (s % 1280) / 1280;
-    s = (s * 16807) % 2147483647;
-    const y = (s % 480) / 480;
-    dots.push([x, y]);
-  }
-  return dots;
+export function lanternSvg(x, y, scale = 1, lit = true) {
+  return `<g transform="translate(${x} ${y}) scale(${scale})" opacity="${lit ? 1 : 0.35}">
+    ${lit ? '<circle r="26" fill="#ffb020" opacity=".22"/>' : ''}
+    <rect x="-9" y="-14" width="18" height="28" rx="8" fill="${lit ? '#ffb020' : '#5a6b84'}"/>
+    <rect x="-9" y="-14" width="18" height="28" rx="8" fill="none" stroke="#7a4a12" stroke-width="2"/>
+    <path d="M-9 -5 H9 M-9 5 H9" stroke="#7a4a12" stroke-width="1.6"/>
+    <rect x="-5" y="-19" width="10" height="5" fill="#7a4a12"/><rect x="-5" y="14" width="10" height="5" fill="#7a4a12"/>
+  </g>`;
 }
 
-const STARS = seededDots(90, 1234567);
-const LANTERNS = seededDots(26, 987654);
-
-/** The night river behind every screen: sky, moon, hills, lit water. */
-export function drawRiverBackdrop(ctx, time, dim = 0) {
-  const { width: W, height: H } = VIEW;
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#0a0f2e');
-  sky.addColorStop(0.45, '#16204d');
-  sky.addColorStop(0.72, '#1d2f5e');
-  sky.addColorStop(1, '#0d2b45');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.fillStyle = 'rgba(255,244,214,0.85)';
-  for (const [fx, fy] of STARS) {
-    if (fy > 0.42) continue;
-    ctx.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(time * 0.7 + fx * 40));
-    ctx.fillRect(fx * W, fy * H, 2, 2);
-  }
-  ctx.globalAlpha = 1;
-
-  // Moon with a soft halo, top right.
-  const moon = ctx.createRadialGradient(1140, 62, 8, 1140, 62, 90);
-  moon.addColorStop(0, 'rgba(255,240,200,0.9)');
-  moon.addColorStop(0.35, 'rgba(255,240,200,0.25)');
-  moon.addColorStop(1, 'rgba(255,240,200,0)');
-  ctx.fillStyle = moon;
-  ctx.fillRect(1040, -40, 220, 220);
-  ctx.fillStyle = '#fdf3d0';
-  ctx.beginPath();
-  ctx.arc(1140, 62, 30, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(220,200,160,0.5)';
-  ctx.beginPath();
-  ctx.arc(1130, 54, 6, 0, Math.PI * 2);
-  ctx.arc(1152, 72, 4, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Layered hills.
-  for (const [base, amp, color] of [[210, 46, '#131c42'], [252, 34, '#0f2a3d']]) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(0, H);
-    for (let x = 0; x <= W; x += 40) {
-      ctx.lineTo(x, base - Math.abs(Math.sin(x * 0.004 + base)) * amp);
-    }
-    ctx.lineTo(W, H);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // Water sheen and drifting lantern reflections.
-  const water = ctx.createLinearGradient(0, 300, 0, H);
-  water.addColorStop(0, 'rgba(38,90,130,0.55)');
-  water.addColorStop(1, 'rgba(10,40,70,0.75)');
-  ctx.fillStyle = water;
-  ctx.fillRect(0, 300, W, H - 300);
-  ctx.strokeStyle = 'rgba(140,210,235,0.20)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 22; i += 1) {
-    const y = 312 + i * 8;
-    const offset = Math.sin(time * 0.9 + i * 1.7) * 26;
-    ctx.beginPath();
-    ctx.moveTo(60 + ((i * 173) % 1000) + offset, y);
-    ctx.lineTo(150 + ((i * 173) % 1000) + offset, y);
-    ctx.stroke();
-  }
-
-  // Floating paper lanterns.
-  for (const [fx, fy] of LANTERNS) {
-    const x = fx * W + Math.sin(time * 0.5 + fy * 30) * 8;
-    const y = 250 + fy * 210 + Math.sin(time * 0.8 + fx * 50) * 3;
-    drawLantern(ctx, x, y, 7 + fx * 7, 0.55 + fy * 0.4);
-  }
-
-  if (dim > 0) {
-    ctx.fillStyle = `rgba(5,8,24,${dim})`;
-    ctx.fillRect(0, 0, W, H);
-  }
+// The river-at-night backdrop: moon, torii Gate, floating lanterns, layered water.
+export function riverBackdrop() {
+  const lanterns = [
+    [90, 70, 1], [230, 46, .7], [420, 64, .9], [640, 40, .65], [850, 62, .95], [1060, 48, .75], [1190, 84, 1],
+    [160, 640, .8], [360, 672, .6], [980, 660, .7], [1150, 630, .9],
+  ].map(([x, y, s]) => lanternSvg(x, y, s)).join('');
+  return `<svg class="backdrop" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1830"/><stop offset=".62" stop-color="#10294d"/><stop offset="1" stop-color="#0d3a4a"/>
+    </linearGradient></defs>
+    <rect width="1280" height="720" fill="url(#sky)"/>
+    <circle cx="1130" cy="96" r="44" fill="#f7ead0"/><circle cx="1112" cy="84" r="40" fill="#10294d" opacity=".28"/>
+    ${lanterns}
+    <path d="M0 560 Q320 530 640 556 T1280 548 V720 H0Z" fill="#0a2c42" opacity=".85"/>
+    <path d="M0 620 Q360 592 720 616 T1280 608 V720 H0Z" fill="#072238" opacity=".9"/>
+  </svg>`;
 }
 
-/** One glowing paper lantern. */
-export function drawLantern(ctx, x, y, radius, alpha = 1) {
-  const glow = ctx.createRadialGradient(x, y, 1, x, y, radius * 3.2);
-  glow.addColorStop(0, `rgba(255,190,90,${0.75 * alpha})`);
-  glow.addColorStop(1, 'rgba(255,150,60,0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(x, y, radius * 3.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = `rgba(255,214,140,${alpha})`;
-  ctx.beginPath();
-  ctx.ellipse(x, y, radius * 0.78, radius, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = `rgba(190,90,40,${0.8 * alpha})`;
-  ctx.lineWidth = 1.4;
-  for (const f of [-0.45, 0, 0.45]) {
-    ctx.beginPath();
-    ctx.ellipse(x, y, Math.abs(radius * 0.78 * (1 - Math.abs(f))), radius, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.fillStyle = '#7a3b1e';
-  ctx.fillRect(x - radius * 0.4, y - radius - 3, radius * 0.8, 4);
-  ctx.fillRect(x - radius * 0.4, y + radius - 1, radius * 0.8, 4);
-}
-
-/** A river Gate: two posts, a curved lintel and a lantern at its heart. */
-export function drawGate(ctx, x, y, scale, lit, broken) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  ctx.fillStyle = broken ? '#3a3f55' : '#5b2d3a';
-  ctx.fillRect(-34, -52, 11, 104);
-  ctx.fillRect(23, -52, 11, 104);
-  ctx.fillStyle = broken ? '#2c3044' : '#7c3547';
-  ctx.beginPath();
-  ctx.moveTo(-52, -52);
-  ctx.quadraticCurveTo(0, -78, 52, -52);
-  ctx.lineTo(52, -40);
-  ctx.quadraticCurveTo(0, -62, -52, -40);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillRect(-40, -30, 80, 8);
-  if (lit) drawLantern(ctx, 0, 6, 17, 1);
-  else drawLantern(ctx, 0, 6, 17, 0.22);
-  if (broken) {
-    ctx.strokeStyle = 'rgba(10,12,26,0.85)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-28, -50);
-    ctx.lineTo(-20, -18);
-    ctx.lineTo(-30, 16);
-    ctx.lineTo(-22, 50);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/** The Keeper's masked portrait; the player gets a warm hood instead. */
-export function drawPortrait(ctx, x, y, radius, isKeeper) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.clip();
-  const bg = ctx.createLinearGradient(x, y - radius, x, y + radius);
-  bg.addColorStop(0, isKeeper ? '#2a1e4d' : '#173d4d');
-  bg.addColorStop(1, isKeeper ? '#120c2a' : '#0a2432');
-  ctx.fillStyle = bg;
-  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-  if (isKeeper) {
-    ctx.fillStyle = '#e8ddc8';
-    ctx.beginPath();
-    ctx.ellipse(x, y + radius * 0.08, radius * 0.52, radius * 0.68, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#241a3d';
-    ctx.beginPath();
-    ctx.ellipse(x - radius * 0.2, y - radius * 0.08, radius * 0.09, radius * 0.16, 0.25, 0, Math.PI * 2);
-    ctx.ellipse(x + radius * 0.2, y - radius * 0.08, radius * 0.09, radius * 0.16, -0.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#b0413e';
-    ctx.lineWidth = radius * 0.07;
-    ctx.beginPath();
-    ctx.arc(x, y + radius * 0.34, radius * 0.2, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-    ctx.fillStyle = '#3a2a63';
-    ctx.beginPath();
-    ctx.moveTo(x - radius, y + radius);
-    ctx.quadraticCurveTo(x, y + radius * 0.42, x + radius, y + radius);
-    ctx.closePath();
-    ctx.fill();
-    drawLantern(ctx, x + radius * 0.72, y - radius * 0.55, radius * 0.2, 0.95);
-  } else {
-    ctx.fillStyle = '#f2c79b';
-    ctx.beginPath();
-    ctx.ellipse(x, y + radius * 0.12, radius * 0.46, radius * 0.56, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#c95f38';
-    ctx.beginPath();
-    ctx.arc(x, y - radius * 0.05, radius * 0.66, Math.PI * 0.95, Math.PI * 2.05);
-    ctx.quadraticCurveTo(x, y - radius * 0.5, x - radius * 0.66, y - radius * 0.05);
-    ctx.fill();
-    ctx.fillStyle = '#2b1c14';
-    ctx.beginPath();
-    ctx.arc(x - radius * 0.17, y + radius * 0.1, radius * 0.055, 0, Math.PI * 2);
-    ctx.arc(x + radius * 0.17, y + radius * 0.1, radius * 0.055, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#8a4b2a';
-    ctx.lineWidth = radius * 0.06;
-    ctx.beginPath();
-    ctx.arc(x, y + radius * 0.3, radius * 0.18, 0.2 * Math.PI, 0.8 * Math.PI);
-    ctx.stroke();
-    ctx.fillStyle = '#1f6f6a';
-    ctx.beginPath();
-    ctx.moveTo(x - radius, y + radius);
-    ctx.quadraticCurveTo(x, y + radius * 0.5, x + radius, y + radius);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(255,205,130,0.85)';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.stroke();
-}
-
-/**
- * Element suit icon, one bold shape each and impossible to confuse:
- * Ember is a leaning, forked flame; Tide a smooth droplet; Verdant a leaf.
- */
-export function drawElementIcon(ctx, elementIndex, x, y, size, color) {
-  const el = ELEMENTS[elementIndex];
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = color ?? el.color;
-  ctx.beginPath();
-  if (el.icon === 'flame') {
-    // Forked, wind-leaning flame with a notch — never a droplet.
-    ctx.moveTo(size * 0.55, -size);
-    ctx.quadraticCurveTo(size * 0.15, -size * 0.45, size * 0.62, -size * 0.18);
-    ctx.quadraticCurveTo(size * 0.95, size * 0.25, size * 0.55, size * 0.72);
-    ctx.quadraticCurveTo(size * 0.3, size, -size * 0.05, size);
-    ctx.quadraticCurveTo(-size * 0.72, size, -size * 0.78, size * 0.35);
-    ctx.quadraticCurveTo(-size * 0.8, -size * 0.05, -size * 0.42, -size * 0.28);
-    ctx.quadraticCurveTo(-size * 0.55, -size * 0.72, -size * 0.18, -size * 0.95);
-    ctx.quadraticCurveTo(-size * 0.08, -size * 0.55, size * 0.18, -size * 0.42);
-    ctx.quadraticCurveTo(size * 0.32, -size * 0.78, size * 0.55, -size);
-  } else if (el.icon === 'drop') {
-    ctx.moveTo(0, -size);
-    ctx.quadraticCurveTo(size * 0.8, size * 0.15, size * 0.62, size * 0.55);
-    ctx.quadraticCurveTo(size * 0.35, size, 0, size);
-    ctx.quadraticCurveTo(-size * 0.35, size, -size * 0.62, size * 0.55);
-    ctx.quadraticCurveTo(-size * 0.8, size * 0.15, 0, -size);
-  } else {
-    ctx.moveTo(-size * 0.7, size * 0.8);
-    ctx.quadraticCurveTo(-size * 0.75, -size * 0.7, size * 0.8, -size * 0.85);
-    ctx.quadraticCurveTo(size * 0.75, size * 0.65, -size * 0.7, size * 0.8);
-  }
-  ctx.fill();
-  if (el.icon === 'leaf') {
-    ctx.strokeStyle = 'rgba(20,60,20,0.65)';
-    ctx.lineWidth = size * 0.14;
-    ctx.beginPath();
-    ctx.moveTo(-size * 0.6, size * 0.7);
-    ctx.quadraticCurveTo(0, 0, size * 0.65, -size * 0.7);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/** A simple, readable spirit glyph per art kind, in the element's colours. */
-export function drawSpirit(ctx, card, cx, cy, size) {
-  const el = elementOf(card);
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.fillStyle = el.color;
-  ctx.strokeStyle = el.deep;
-  ctx.lineWidth = size * 0.07;
-  const s = size;
-  const eye = (ex, ey, r = 0.07) => {
-    ctx.fillStyle = '#141a33';
-    ctx.beginPath();
-    ctx.arc(ex * s, ey * s, r * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = el.color;
-  };
-  switch (card.art) {
-    case 'moth':
-      for (const dir of [-1, 1]) {
-        ctx.beginPath();
-        ctx.ellipse(dir * 0.42 * s, -0.18 * s, 0.42 * s, 0.26 * s, dir * -0.5, 0, Math.PI * 2);
-        ctx.ellipse(dir * 0.36 * s, 0.3 * s, 0.34 * s, 0.2 * s, dir * 0.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = el.deep;
-      ctx.beginPath();
-      ctx.ellipse(0, 0.05 * s, 0.14 * s, 0.5 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    case 'koi': case 'eel': case 'serpent':
-      ctx.beginPath();
-      ctx.moveTo(-0.75 * s, 0.35 * s);
-      ctx.quadraticCurveTo(-0.2 * s, -0.55 * s, 0.45 * s, -0.25 * s);
-      ctx.quadraticCurveTo(0.8 * s, -0.05 * s, 0.72 * s, 0.3 * s);
-      ctx.quadraticCurveTo(0.1 * s, 0.65 * s, -0.75 * s, 0.35 * s);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-0.7 * s, 0.35 * s);
-      ctx.lineTo(-0.95 * s, 0.02 * s);
-      ctx.lineTo(-0.92 * s, 0.68 * s);
-      ctx.closePath();
-      ctx.fill();
-      if (card.art === 'serpent') {
-        // A crest of fins sets the serpent apart from koi and eel.
-        for (const fx of [-0.35, 0, 0.35]) {
-          ctx.beginPath();
-          ctx.moveTo(fx * s, -0.42 * s);
-          ctx.lineTo((fx + 0.14) * s, -0.78 * s);
-          ctx.lineTo((fx + 0.28) * s, -0.36 * s);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-      if (card.art === 'eel') {
-        ctx.strokeStyle = el.deep;
-        ctx.lineWidth = 0.08 * s;
-        ctx.beginPath();
-        ctx.moveTo(-0.55 * s, 0.18 * s);
-        ctx.quadraticCurveTo(0, -0.25 * s, 0.55 * s, 0.05 * s);
-        ctx.stroke();
-      }
-      eye(0.5, 0.02);
-      break;
-    case 'turtle': case 'beetle':
-      ctx.beginPath();
-      ctx.ellipse(0, 0.12 * s, 0.68 * s, 0.5 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0.72 * s, -0.05 * s, 0.24 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = el.deep;
-      ctx.beginPath();
-      ctx.moveTo(0, -0.38 * s);
-      ctx.lineTo(0, 0.62 * s);
-      ctx.moveTo(-0.6 * s, 0.12 * s);
-      ctx.lineTo(0.6 * s, 0.12 * s);
-      ctx.stroke();
-      if (card.art === 'beetle') {
-        ctx.lineWidth = 0.09 * s;
-        for (const dir of [-1, 1]) {
-          for (const ly of [-0.1, 0.25, 0.55]) {
-            ctx.beginPath();
-            ctx.moveTo(dir * 0.55 * s, ly * s);
-            ctx.lineTo(dir * 0.92 * s, (ly + 0.18) * s);
-            ctx.stroke();
-          }
-        }
-      }
-      eye(0.78, -0.12, 0.05);
-      break;
-    case 'panda':
-      for (const dir of [-1, 1]) {
-        ctx.fillStyle = el.deep;
-        ctx.beginPath();
-        ctx.arc(dir * 0.45 * s, -0.52 * s, 0.24 * s, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#fdf6e3';
-      ctx.beginPath();
-      ctx.ellipse(0, 0.05 * s, 0.58 * s, 0.62 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = el.deep;
-      ctx.stroke();
-      for (const dir of [-1, 1]) {
-        ctx.fillStyle = el.deep;
-        ctx.beginPath();
-        ctx.ellipse(dir * 0.24 * s, -0.1 * s, 0.15 * s, 0.2 * s, dir * 0.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(dir * 0.24 * s, -0.12 * s, 0.055 * s, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = el.deep;
-      ctx.beginPath();
-      ctx.ellipse(0, 0.28 * s, 0.11 * s, 0.08 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    case 'fox': case 'deer': case 'owl': case 'sprite':
-      if (card.art === 'deer') {
-        ctx.strokeStyle = el.deep;
-        ctx.lineWidth = 0.11 * s;
-        for (const dir of [-1, 1]) {
-          ctx.beginPath();
-          ctx.moveTo(dir * 0.3 * s, -0.5 * s);
-          ctx.quadraticCurveTo(dir * 0.55 * s, -0.9 * s, dir * 0.85 * s, -0.95 * s);
-          ctx.moveTo(dir * 0.48 * s, -0.78 * s);
-          ctx.lineTo(dir * 0.5 * s, -1.05 * s);
-          ctx.stroke();
-        }
-        ctx.fillStyle = el.color;
-      } else {
-        for (const dir of [-1, 1]) {
-          ctx.beginPath();
-          ctx.moveTo(dir * 0.18 * s, -0.42 * s);
-          ctx.lineTo(dir * 0.55 * s, -0.95 * s);
-          ctx.lineTo(dir * 0.62 * s, -0.3 * s);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-      ctx.beginPath();
-      ctx.ellipse(0, 0.05 * s, 0.55 * s, 0.6 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = el.pale;
-      ctx.beginPath();
-      ctx.ellipse(0, 0.38 * s, 0.3 * s, 0.26 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (card.art === 'owl') {
-        for (const dir of [-1, 1]) {
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(dir * 0.24 * s, -0.1 * s, 0.19 * s, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        eye(-0.24, -0.1, 0.09);
-        eye(0.24, -0.1, 0.09);
-        ctx.fillStyle = '#f4b942';
-        ctx.beginPath();
-        ctx.moveTo(-0.1 * s, 0.14 * s);
-        ctx.lineTo(0.1 * s, 0.14 * s);
-        ctx.lineTo(0, 0.3 * s);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        eye(-0.22, -0.08, 0.08);
-        eye(0.22, -0.08, 0.08);
-      }
-      if (card.art === 'sprite') {
-        drawElementIcon(ctx, 2, 0, -0.72 * s, 0.22 * s, el.deep);
-      }
-      break;
-    case 'crane': case 'otter':
-      ctx.beginPath();
-      ctx.ellipse(-0.1 * s, 0.25 * s, 0.62 * s, 0.36 * s, -0.25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = el.color;
-      ctx.lineWidth = 0.2 * s;
-      ctx.beginPath();
-      ctx.moveTo(0.35 * s, 0.1 * s);
-      ctx.quadraticCurveTo(0.75 * s, -0.35 * s, 0.62 * s, -0.68 * s);
-      ctx.stroke();
-      ctx.fillStyle = el.color;
-      ctx.beginPath();
-      ctx.arc(0.62 * s, -0.72 * s, 0.2 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#f4b942';
-      ctx.beginPath();
-      ctx.moveTo(0.78 * s, -0.72 * s);
-      ctx.lineTo(1.05 * s, -0.62 * s);
-      ctx.lineTo(0.76 * s, -0.56 * s);
-      ctx.closePath();
-      ctx.fill();
-      eye(0.66, -0.78, 0.05);
-      break;
-    case 'jelly':
-      ctx.beginPath();
-      ctx.arc(0, -0.05 * s, 0.58 * s, Math.PI, 0);
-      ctx.quadraticCurveTo(0, 0.22 * s, -0.58 * s, -0.05 * s);
-      ctx.fill();
-      ctx.strokeStyle = el.color;
-      ctx.lineWidth = 0.1 * s;
-      for (const fx of [-0.38, -0.13, 0.13, 0.38]) {
-        ctx.beginPath();
-        ctx.moveTo(fx * s, 0.12 * s);
-        ctx.quadraticCurveTo((fx + 0.14) * s, 0.45 * s, fx * s, 0.78 * s);
-        ctx.stroke();
-      }
-      eye(-0.2, -0.28, 0.07);
-      eye(0.2, -0.28, 0.07);
-      break;
-    case 'frog':
-      ctx.beginPath();
-      ctx.ellipse(0, 0.22 * s, 0.62 * s, 0.48 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      for (const dir of [-1, 1]) {
-        ctx.beginPath();
-        ctx.arc(dir * 0.34 * s, -0.32 * s, 0.2 * s, 0, Math.PI * 2);
-        ctx.fill();
-        eye(dir * 0.34, -0.36, 0.09);
-      }
-      ctx.strokeStyle = el.deep;
-      ctx.lineWidth = 0.07 * s;
-      ctx.beginPath();
-      ctx.arc(0, 0.22 * s, 0.34 * s, 0.25 * Math.PI, 0.75 * Math.PI);
-      ctx.stroke();
-      break;
-    case 'whale':
-      ctx.beginPath();
-      ctx.moveTo(-0.85 * s, 0.1 * s);
-      ctx.quadraticCurveTo(-0.3 * s, -0.62 * s, 0.45 * s, -0.42 * s);
-      ctx.quadraticCurveTo(0.95 * s, -0.2 * s, 0.85 * s, 0.28 * s);
-      ctx.quadraticCurveTo(0.2 * s, 0.66 * s, -0.5 * s, 0.48 * s);
-      ctx.quadraticCurveTo(-0.9 * s, 0.38 * s, -0.85 * s, 0.1 * s);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-0.82 * s, 0.08 * s);
-      ctx.lineTo(-1.02 * s, -0.42 * s);
-      ctx.lineTo(-0.58 * s, -0.28 * s);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = el.deep;
-      ctx.lineWidth = 0.07 * s;
-      ctx.beginPath();
-      ctx.arc(0.45 * s, 0.18 * s, 0.3 * s, 0.15 * Math.PI, 0.75 * Math.PI);
-      ctx.stroke();
-      eye(0.58, -0.08, 0.07);
-      break;
-    case 'dragon':
-      // Wing, horns and a spined back: a dragon, never a fish.
-      ctx.beginPath();
-      ctx.moveTo(-0.25 * s, -0.3 * s);
-      ctx.quadraticCurveTo(-0.75 * s, -1.0 * s, -0.15 * s, -0.95 * s);
-      ctx.quadraticCurveTo(-0.35 * s, -0.62 * s, 0.05 * s, -0.55 * s);
-      ctx.quadraticCurveTo(-0.05 * s, -0.35 * s, 0.22 * s, -0.42 * s);
-      ctx.closePath();
-      ctx.fillStyle = el.deep;
-      ctx.fill();
-      ctx.fillStyle = el.color;
-      ctx.beginPath();
-      ctx.moveTo(-0.85 * s, 0.25 * s);
-      ctx.quadraticCurveTo(-0.35 * s, -0.45 * s, 0.4 * s, -0.38 * s);
-      ctx.quadraticCurveTo(0.92 * s, -0.3 * s, 0.9 * s, 0.12 * s);
-      ctx.quadraticCurveTo(0.88 * s, 0.42 * s, 0.45 * s, 0.45 * s);
-      ctx.quadraticCurveTo(-0.2 * s, 0.7 * s, -0.85 * s, 0.25 * s);
-      ctx.fill();
-      for (const fx of [-0.55, -0.25, 0.05]) {
-        ctx.beginPath();
-        ctx.moveTo(fx * s, -0.34 * s);
-        ctx.lineTo((fx + 0.13) * s, -0.68 * s);
-        ctx.lineTo((fx + 0.27) * s, -0.3 * s);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.strokeStyle = '#fdf6e3';
-      ctx.lineWidth = 0.1 * s;
-      for (const dir of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo((0.62 + dir * 0.12) * s, -0.38 * s);
-        ctx.quadraticCurveTo((0.72 + dir * 0.16) * s, -0.72 * s, (0.55 + dir * 0.2) * s, -0.92 * s);
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#fdf6e3';
-      ctx.beginPath();
-      ctx.moveTo(0.68 * s, 0.34 * s);
-      ctx.lineTo(0.78 * s, 0.55 * s);
-      ctx.lineTo(0.86 * s, 0.32 * s);
-      ctx.closePath();
-      ctx.fill();
-      eye(0.62, -0.14, 0.08);
-      break;
-    case 'root':
-      ctx.fillRect(-0.16 * s, -0.1 * s, 0.32 * s, 0.85 * s);
-      ctx.strokeStyle = el.color;
-      ctx.lineWidth = 0.16 * s;
-      for (const dir of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(0, -0.25 * s);
-        ctx.quadraticCurveTo(dir * 0.55 * s, -0.55 * s, dir * 0.8 * s, -0.95 * s);
-        ctx.stroke();
-      }
-      ctx.fillStyle = el.color;
-      for (const [lx, ly] of [[-0.8, -0.95], [0.8, -0.95], [0, -0.85], [-0.45, -0.7], [0.45, -0.7]]) {
-        ctx.beginPath();
-        ctx.arc(lx * s, ly * s, 0.24 * s, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      eye(-0.08, 0.28, 0.05);
-      eye(0.08, 0.28, 0.05);
-      break;
-    default:
-      ctx.beginPath();
-      ctx.arc(0, 0, 0.55 * s, 0, Math.PI * 2);
-      ctx.fill();
-      eye(-0.2, -0.1);
-      eye(0.2, -0.1);
-  }
-  ctx.restore();
+export function gateSvg(lit) {
+  const c = lit ? '#ff8a4c' : '#46586e';
+  return `<svg viewBox="0 0 120 110" class="gate-art" aria-hidden="true">
+    <path d="M6 22 Q60 8 114 22 L108 36 Q60 24 12 36Z" fill="${c}"/>
+    <rect x="24" y="34" width="12" height="70" fill="${c}"/><rect x="84" y="34" width="12" height="70" fill="${c}"/>
+    <rect x="18" y="52" width="84" height="9" fill="${c}"/>
+    ${lanternSvg(60, 78, 1.15, lit)}
+  </svg>`;
 }
