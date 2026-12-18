@@ -1,10 +1,10 @@
-// Lanternfall — Duel of Three Currents (Node 22, standard library only): an original card duel
-// against the Keeper AI across Ember, Tide and Verdant currents, guarding a 12-life river Gate.
-// The game is this directory's game/ folder, plain static files a desktop browser loads offline
-// (game/index.html and its ES modules, no library and no network request; all art is Canvas 2D
-// and all sound is WebAudio, drawn and synthesised in code). This program hands it in: it copies
-// game/ and screenshots/ from beside this file to /output and writes /output/dossier.json, the
-// summary the judge reads, with the vendored make.fun library.
+// Lanternfall — Duel of Three Currents, handed in for make.fun's best-card-game bounty.
+// The game itself is the static site under game/ (index.html, style.css and the ES modules in
+// game/src/: card pool, rules engine, Keeper AI, procedural art, renderer, audio and input).
+// This entrypoint copies game/ and screenshots/ beside it into /output and writes the dossier
+// the judge reads, using the vendored make.fun library unchanged. The cover screenshot is the
+// duel table itself: both hands, all three currents, Gate life and the crash preview in one
+// glance, because the judge sees that first screenshot large and the rest small.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
